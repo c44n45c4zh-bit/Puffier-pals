@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Puffer Pals</title>
+<meta name="claude:search" content="A pet pufferfish game. Pick a character, name your fish, feed it, clean its tank, keep it healthy and calm, and hatch wilder pufferfish eggs from a shop using coins. Cute underwater virtual pet.">
+<style>
+:root{--ink:#10324a;--card:#fff;--accent:#ff7a59}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0b4f6c;color:var(--ink);min-height:100vh}
+main{max-width:460px;margin:auto;padding:12px}h1,h2{margin:6px 0}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px}
+button{touch-action:manipulation;font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px;background:#d8eef7;color:var(--ink);cursor:pointer}
+button.go{background:var(--accent);color:#fff}button:disabled{opacity:.45}button.on{outline:3px solid var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input{font:inherit;width:100%;padding:12px;border:2px solid #b9dbe9;border-radius:12px;margin:8px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main id="app"></main>
+<style>
+.top{display:flex;justify-content:space-between;color:#fff;font-weight:700;margin-bottom:8px}
+.tank{position:relative;height:280px;border:6px solid #cfeef7;outline:3px solid #062c42;border-radius:18px;overflow:hidden;background:linear-gradient(#9fe8f5,#1d7aa8 60%,#083b5c);box-shadow:inset 0 0 40px #0008;margin-bottom:10px}
+.sand{position:absolute;bottom:-14px;left:-10%;right:-10%;height:52px;border-radius:50%;background:radial-gradient(#f6dfa6,#b8955a)}.weed{position:absolute;bottom:22px;font-size:44px}.shadow{position:absolute;left:36%;width:28%;height:12px;bottom:14px;border-radius:50%;background:#0004;filter:blur(4px)}.ray{position:absolute;inset:0;background:linear-gradient(105deg,transparent 25%,#fff3 33%,transparent 42%,transparent 58%,#fff2 66%,transparent 76%)}
+.murk{position:absolute;inset:0;background:#4d6b1f;pointer-events:none}
+.swim{position:absolute;left:50%;top:52%;width:0;height:0;z-index:1}.swim.go2{animation:roam 16s linear infinite}
+@keyframes roam{0%,100%{left:24%;top:55%}22%{left:52%;top:32%}46%{left:76%;top:52%}50%{left:76%;top:52%}72%{left:50%;top:68%}96%{left:24%;top:55%}}
+.go2 .turn{animation:turn 16s linear infinite}@keyframes turn{0%,46%{transform:scaleX(1)}50%,96%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+.fish{position:absolute;transform:translate(-50%,-50%);animation:bob 2s ease-in-out infinite}
+.fish.stressed{animation:shake .25s linear infinite}
+@keyframes bob{50%{transform:translate(-50%,-55%) rotate(4deg)}}
+@keyframes shake{0%,100%{transform:translate(-52%,-50%) rotate(-3deg)}50%{transform:translate(-48%,-50%) rotate(3deg)}}
+.tail,.flap{transform-box:fill-box;animation:wag .5s steps(2,jump-none) infinite}.tail{transform-origin:right center}.flap{transform-origin:left center}
+@keyframes wag{to{transform:rotate(18deg)}}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 3.5s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.scene{position:absolute;inset:0;width:100%;height:100%}.sway{transform-box:fill-box;transform-origin:bottom;animation:sway 3s ease-in-out infinite alternate}@keyframes sway{from{transform:skewX(-6deg)}to{transform:skewX(6deg)}}
+.rise{animation:rise linear infinite}@keyframes rise{to{transform:translateY(-230px)}}.wave{animation:wave 3s linear infinite}@keyframes wave{to{transform:translateX(40px)}}
+.tank:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,#fff4,transparent 18%);box-shadow:inset 0 0 30px #0007}.bubble{z-index:2}
+.me{position:absolute;right:8px;bottom:6px;font-size:46px}
+.bubble{position:absolute;width:44px;height:44px;padding:0;border-radius:50%;background:#ffffffb0}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}.bar span{width:84px}
+.bar div{flex:1;height:12px;background:#e4eef2;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%}
+.panic{text-align:center;border:4px solid #e5484d}.big{font-size:26px;font-weight:800;margin:8px 0}.timer{height:10px;background:#eee;margin-bottom:6px;animation-delay:0s}.timer i{display:block;height:100%;background:#e5484d;animation:drain 2s linear forwards;animation-delay:inherit}@keyframes drain{from{width:100%}to{width:0}}
+.tank{touch-action:none;user-select:none}.fish{z-index:1;cursor:grab}.fish.sad{filter:drop-shadow(0 0 10px #ffe14d) drop-shadow(0 0 4px #ffe14d)}.pet{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:2;white-space:nowrap;background:#ffe14d;border-radius:12px;padding:5px 12px;font-weight:800;pointer-events:none}
+.poo{position:absolute;font-size:22px;z-index:2;pointer-events:none}.gunk{position:absolute;border-radius:50%;background:#56721faa;z-index:2;pointer-events:none}.pick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pick button{padding:9px 11px}.sw{border:3px solid #0002}.pen{padding:6px 9px;margin-left:6px}
+.nap{width:100%;margin-top:8px;background:#3b3577;color:#fff}.night{position:absolute;inset:0;background:#020622c4;z-index:2;pointer-events:none}
+.nest{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);z-index:3;line-height:0;animation:breathe 3s ease-in-out infinite;transform-origin:bottom}.nest svg{filter:brightness(.7)!important}@keyframes breathe{50%{transform:translateX(-50%) scale(1.05,.96)}}
+.nest b{position:absolute;right:6px;top:22px;color:#fff;font-size:22px;line-height:1;opacity:0;animation:zzz 3s linear infinite}.nest b:nth-of-type(2){animation-delay:1s;font-size:28px}.nest b:nth-of-type(3){animation-delay:2s;font-size:34px}@keyframes zzz{15%{opacity:1}to{transform:translate(55px,-95px);opacity:0}}
+.tank{border-width:18px 5px 12px!important;border-radius:6px!important;outline:2px solid #05080b!important;box-shadow:0 10px 16px #0008}
+.tank:after{background:linear-gradient(112deg,#ffffff38 0 7%,transparent 8% 11%,#ffffff1c 12% 15%,transparent 16% 88%,#ffffff22 89% 92%,transparent 93%)!important;box-shadow:inset 0 0 0 2px #ffffff55,inset 0 0 36px #000a!important}
+.shimmer{animation:shimmer 4s ease-in-out infinite alternate}@keyframes shimmer{from{opacity:.25;transform:translateX(-8px)}to{opacity:.8;transform:translateX(10px)}}
+.tank.edit{cursor:move}
+.tabs{gap:5px}.tabs button{padding:12px 2px;font-size:14px}.wears{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.wears button{padding:6px;font-size:12px}
+#tut{position:fixed;inset:0;z-index:10;pointer-events:none}#ring{position:fixed;border:4px solid #ffe14d;border-radius:16px;box-shadow:0 0 0 2000px #00101c80}
+#finger{position:fixed;font-size:48px;line-height:56px;width:48px;text-align:center;animation:tap .6s ease-in-out infinite alternate;filter:drop-shadow(0 3px 3px #000a)}@keyframes tap{to{transform:translateY(8px)}}
+#say{position:fixed;left:12px;right:12px;max-width:436px;margin:auto;background:#fff;border-radius:16px;padding:10px 14px;pointer-events:auto;box-shadow:0 4px 18px #0008;z-index:11}#say p{margin:4px 0 10px;font-weight:700}#say button{padding:8px 12px;margin-right:8px}
+.help{display:block;width:100%;padding:8px;margin-bottom:8px;font-size:14px}
+.box{font-size:90px;display:inline-block}.shaking{animation:boxshake .2s linear infinite}@keyframes boxshake{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+.pal{position:absolute;top:48%;width:0;height:0;z-index:1;animation:pal0 6s ease-in-out infinite}.pal>div{position:absolute;transform-origin:center;translate:-50% -50%}.pal.p0{left:28%}.pal.p1{left:72%;animation-name:pal1}.pal.p0.close{left:37%}.pal.p1.close{left:63%}
+@keyframes pal0{50%{transform:translate(22px,-18px)}}@keyframes pal1{50%{transform:translate(-22px,16px)}}
+.ghost{position:absolute;bottom:0;translate:-50% 0;z-index:3;pointer-events:none;line-height:0;animation:sink 4s ease-in forwards}@keyframes sink{0%{bottom:55%;opacity:1;rotate:0deg}60%{bottom:2%;opacity:1;rotate:175deg}75%{bottom:2%;opacity:1;rotate:180deg}100%{bottom:2%;opacity:0;rotate:180deg;scale:.5}}
+.egg{position:absolute;left:50%;bottom:8px;translate:-50% 0;z-index:1;line-height:0;transform-origin:bottom center;animation:wobble 2.5s ease-in-out infinite}.egg.ready{animation-duration:.7s}.egg.burst{animation:burst .12s linear infinite}
+@keyframes wobble{0%,60%,100%{rotate:0deg}70%{rotate:-8deg}80%{rotate:8deg}90%{rotate:-4deg}}@keyframes burst{0%,100%{rotate:-12deg;scale:1.1}50%{rotate:12deg;scale:1.18}}
+#flash{pointer-events:none;position:fixed;inset:0;background:#fff;z-index:30;animation:flash 2.6s forwards}@keyframes flash{0%{opacity:0}22%,45%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#flash{display:none}}
+.snail{position:absolute;bottom:2px;left:6%;z-index:2;pointer-events:none;line-height:0;animation:crawl 40s linear infinite}@keyframes crawl{0%{left:4%;transform:scaleX(1)}49%{left:76%;transform:scaleX(1)}50%{left:76%;transform:scaleX(-1)}99%{left:4%;transform:scaleX(-1)}100%{left:4%;transform:scaleX(1)}}
+.need{background:#ffe14d;outline:4px solid #ff7a00;animation:need .7s ease-in-out infinite alternate}@keyframes need{to{transform:scale(1.05)}}
+.trophy{position:absolute;right:14px;bottom:8px;text-align:center;background:#7b5a2e;border:3px solid #ffd700;border-radius:8px;padding:2px 8px;color:#ffe680;font-size:11px}.trophy span{display:block;font-size:34px}
+#boss{position:fixed;inset:0;z-index:9;overflow:hidden;background:linear-gradient(#2a1b52,#0b4f6c 60%,#062c42);touch-action:none;user-select:none;color:#fff}
+#bf{position:absolute;left:0;top:0;width:150px}
+.hp{position:absolute;left:16px;right:16px;top:14px;z-index:2}.hp.low{top:auto;bottom:18px}.hp b:after{content:" " attr(data-v) "/100"}.hp div{height:16px;background:#0008;border-radius:9px;overflow:hidden}.hp i{display:block;height:100%;background:#e5484d}.hp.low i{background:#30a46c}
+#note{position:absolute;top:58px;width:100%;text-align:center;font-size:14px}#gun{position:absolute;bottom:64px;width:100%;text-align:center;font-size:30px}
+.rock{position:absolute;left:0;top:0;width:56px;height:56px;font-size:46px;line-height:56px;text-align:center}
+.fx,.bb{position:absolute;transform:translate(-50%,-50%);font-weight:800;pointer-events:none;z-index:3}.crit{color:#ffe14d;font-size:24px}.bb{color:#ffe14d}
+.result{position:absolute;left:24px;right:24px;top:30%;text-align:center;color:var(--ink);z-index:4}
+.row{display:flex;gap:10px;align-items:center;margin:8px 0}.row>div{flex:1}
+</style>
+<script>
+const KEY='pufferpals1';
+const KINDS=[
+ {n:'Sunny',c:'#ffd34d',cost:0,t:0,d:'Your first friend',x:''},
+ {n:'Berry',c:'#ff85b3',cost:250,t:30,d:'Pink with spots',x:'s'},
+ {n:'Zappy',c:'#4de3c1',cost:600,t:60,d:'Stripy with a mohawk',x:'tm'},
+ {n:'Royal',c:'#a97bff',cost:1350,t:90,d:'Wears a crown',x:'c'},
+ {n:'Inferno',c:'#ff5a2b',cost:3000,t:120,d:'Horns and flames',x:'hf'},
+ {n:'Galaxy',c:'#2b2a7a',cost:7000,t:180,d:'Three eyes, rainbow spikes, a halo',x:'sero'},
+ {n:'Cool Dude',c:'#4aa8ff',cost:12000,t:240,d:'Too cool for water',x:'km'},
+ {n:'Unicorn',c:'#ffc4f0',cost:22000,t:300,d:'Magic horn and wings',x:'uwr'},
+ {n:'Kraken',c:'#2f8f5b',cost:38000,t:420,d:'Grew tentacles',x:'zes'},
+ {n:'Thunder',c:'#5a6472',cost:60000,t:540,d:'Crackles with lightning',x:'lhm'},
+ {n:'Dragon',c:'#b3122f',cost:95000,t:720,d:'Wings, horns and fire',x:'whft'},
+ {n:'Alien',c:'#8cff3f',cost:150000,t:900,d:'From another planet',x:'ezlo'},
+ {n:'Phoenix',c:'#ff9500',cost:220000,t:1200,d:'Born from flames',x:'wfcr'},
+ {n:'Puffer God',c:'#fff3b0',cost:380000,t:1800,d:'Absolutely everything',x:'wfcroeulzk'},
+ {n:'Frosty',c:'#9fe6ff',cost:600000,t:1800,d:'Frozen with an ice crown',x:'is'},
+ {n:'Ninja',c:'#3a3f4f',cost:900000,t:1800,d:'Sneaky with a headband',x:'nt'},
+ {n:'Robot',c:'#b7c3cf',cost:1350000,t:2100,d:'Beeps with antennae',x:'ak'},
+ {n:'Pirate',c:'#d96b2b',cost:2000000,t:2100,d:'Captain of the tank',x:'p'},
+ {n:'Toxic Slime',c:'#7ee000',cost:2700000,t:2400,d:'Drips and glows',x:'vres'},
+ {n:'Cosmic King',c:'#4a168c',cost:3750000,t:2400,d:'The ultimate puffer',x:'wzroeblc'}];
+const PAY=[5,10,25,50,90,150,220,300,400,550,750,1000,1500,2500,3500,5000,7000,10000,14000,20000];
+const POTS=[['Tiny',0.5,500,'#7fd7ff'],['Small',1,2500,'#5ce08a'],['Big',2,12000,'#ffd84d'],['Super',3,50000,'#ff9a3d'],['Mega',5,200000,'#ff5c8a'],['Legendary',10,1000000,'#a86bff']];
+function earn(f){const coins=Math.round(PAY[f.k]*(f.baby?2:1)*(1+(S.boost?.m||0)));S.coins+=coins;return '+'+coins.toLocaleString()+' coins'+grow(f)}
+const flask=c=>`<svg viewBox="0 0 40 50" width="48" height="60"><path d="M15 4h10v13l10 20q4 10-7 10H12q-11 0-7-10l10-20z" fill="#e8f6ff" stroke="#123" stroke-width="2"/><path d="M10 29h20l5 10q2 6-6 6H11q-8 0-6-6z" fill="${c}"/><path d="M14 2h12v5H14z" fill="#8a5b33"/></svg>`;
+let shopTab='eggs',prize=null,bondView=false,bondSel=[];
+const fid=f=>f.id||(f.id=Math.random().toString(36).slice(2,9));
+const pair=()=>bondSel.map(id=>S.fish.find(f=>f.id===id)).filter(Boolean);
+const bondKey=()=>[...bondSel].sort().join('-');
+const friendship=()=>(S.bonds||{})[bondKey()]||0;
+let babyNews='',tried=0;
+function tryBaby(){
+ const two=pair();if(two.length<2||friendship()<100||Date.now()<tried)return;tried=Date.now()+1500;
+ if(Math.random()<1/50){const first=S.fish.find(f=>f.id===bondSel[0]),baby=newFish(first.k,('Baby '+first.name).slice(0,14));baby.baby=true;baby.age=0;S.fish.push(baby);
+  babyNews='🍼 A baby! '+esc(baby.name)+' is in My fish and earns twice as much.';return}
+ babyNews='💔 No baby this time. They each lose a heart.';
+ two.forEach(f=>f.hearts=(f.hearts??3)-1);
+ bondSel.forEach((id,i)=>{const f=S.fish.find(a=>a.id===id);if(f&&f.hearts<=0){
+  const cur=S.fish[S.cur];addGhost(f,i?72:28);S.fish.splice(S.fish.indexOf(f),1);S.cur=Math.max(0,S.fish.indexOf(cur));
+  const back=f.baby?0:Math.floor(KINDS[f.k].cost/2);S.coins+=back;babyNews+='<br>💀 '+esc(f.name)+' ran out of hearts. +'+back+' coins back.'}});
+ bondSel=bondSel.filter(id=>S.fish.some(f=>f.id===id));next=wait();
+ if(!S.fish.length){S.fish=[newFish(0,'Bubbles')];S.cur=0;babyNews+='<br>A free new puffer, Bubbles, has arrived.'}
+}
+const GROWN=5,young=f=>f.age!==undefined&&f.age<GROWN,sizeOf=(f,full)=>young(f)?Math.round(full*(.5+f.age*.08)):full;
+function grow(f){if(!young(f))return'';f.age++;return young(f)?' 🐣 Level '+f.age+' of '+GROWN:' 🎉 '+esc(f.name)+' is an adult now!'}
+let hatchView=false,hatching=false;
+const eggState=()=>{const left=Math.max(0,Math.ceil((S.egg.ready-Date.now())/1000));return{left,p:left?Math.min(.99,1-left/KINDS[S.egg.k].t):1}};
+function eggSvg(c,p){
+ const cracks=['M50 8l-7 18 11 10-9 16','M82 52l-18 6 5 14-17 9','M14 70l20 2 3 15 15 3','M45 52l8 13 19 6 4 16 13 3','M17 45l17 7 11-4'];
+ return `<svg viewBox="0 0 100 130" width="110" height="143"><path d="M50 4C22 4 6 52 6 80c0 30 20 46 44 46s44-16 44-46C94 52 78 4 50 4Z" fill="#fff6df" stroke="#8a6d3b" stroke-width="3"/><g fill="${c}" opacity=".85"><circle cx="32" cy="42" r="9"/><circle cx="70" cy="34" r="6"/><circle cx="68" cy="92" r="11"/><circle cx="26" cy="96" r="7"/></g><ellipse cx="33" cy="30" rx="8" ry="14" fill="#fff" opacity=".7" transform="rotate(25 33 30)"/><g id="cracks" stroke="#4a3416" stroke-width="3" fill="none" stroke-linejoin="round">${cracks.map((d,i)=>`<path d="${d}" style="display:${p>(i+1)/6?'':'none'}"/>`).join('')}</g></svg>`;
+}
+const clock=l=>Math.floor(l/60)+':'+String(l%60).padStart(2,'0');
+function hatchCard(){
+ const back=`<button style="width:100%;margin-bottom:8px" data-a="hatchClose">⬅ Back to My fish</button>`;
+ if(!S.egg)return back+'<div class="card">No egg yet. Buy one in the Shop.</div>';
+ const K=KINDS[S.egg.k],{left,p}=eggState();
+ return back+`<div class="tank" style="border-color:${FRAMES[tankCfg().frame][1]}">${scenery()}<div class="egg${left?'':' ready'}">${eggSvg(K.c,p)}</div></div><div class="card" style="text-align:center"><h2>🥚 Egg tank</h2><b>${K.n} egg</b>${left?`<p>Hatching in <b id="ec">${clock(left)}</b></p>`:`<p>It's ready to hatch!</p><input id="nm" maxlength="14" placeholder="Name your baby"><button class="go" data-a="hatch">Hatch!</button>`}</div>`;
+}
+function tickEgg(){
+ if(!(tab=='fish'&&hatchView&&S.egg)||hatching)return;
+ const c=document.getElementById('ec');if(!c)return;const{left,p}=eggState();
+ if(!left)return render();c.textContent=clock(left);
+ document.querySelectorAll('#cracks path').forEach((e,i)=>e.style.display=p>(i+1)/6?'':'none');
+}
+function hatchNow(name){
+ if(!S.egg||hatching||Date.now()<S.egg.ready)return;hatching=true;
+ const egg=document.querySelector('.egg');egg?.classList.add('burst');
+ egg?.querySelectorAll('#cracks path').forEach((e,i)=>setTimeout(()=>{e.style.display='';e.style.strokeWidth='5'},i*300));
+ setTimeout(()=>{const w=document.createElement('div');w.id='flash';document.body.appendChild(w);setTimeout(()=>w.remove(),2600)},1700);
+ setTimeout(()=>{const k=S.egg.k,f=newFish(k,name||KINDS[k].n);f.age=0;S.fish.push(f);S.cur=S.fish.length-1;S.egg=null;hatching=false;hatchView=false;tab='home';next=wait();msg='🐣 '+esc(f.name)+' hatched! Look after your baby to grow it.';save();render();scrollTo(0,0);
+  if(k==LAST)setTimeout(startBoss,3000)},2400);
+}
+function bondCard(){
+ const two=pair(),n=friendship(),done=n>=100,t=Date.now()%6000;
+ let h=`<button style="width:100%;margin-bottom:8px" data-a="bondClose">⬅ Back to My fish</button><div class="tank" style="border-color:${FRAMES[tankCfg().frame][1]}">${scenery()}${two.map((f,i)=>`<div class="pal p${i}${done?' close':''}" style="animation-delay:-${t}ms"><div style="transform:scaleX(${i?-1:1})">${art(f.k,sizeOf(f,120),false,true,false,f.wear,done)}</div></div>`).join('')}${ghostHtml()}</div>`;
+ h+=`<div class="card" style="text-align:center"><h2>💞 Bonding tank</h2>`;
+ if(two.length==2)h+=`<p><b>${esc(two[0].name)} and ${esc(two[1].name)}</b><br><span id="bt">${done?'are best friends!':'are getting to know each other…'}</span></p><div class="bar"><span>Friendship</span><div><i id="bb" style="width:${n}%;background:#e93d82"></i></div></div>${done?`<button class="go" style="width:100%;margin:8px 0" data-a="tryBaby">🍼 Try for a baby</button><small>1 in 50 chance. If it fails, both lose a heart. No hearts left means they die. A baby copies ${esc(two[0].name)}.</small>`:''}`;
+ else h+=`<p><b>${S.fish.length<2?'You need two fish. Get another from the Shop.':'Choose two fish to put in the tank.'}</b></p>`;
+ h+=`<p><b>${babyNews}</b></p>`;
+ return h+S.fish.map(f=>`<div class="row">${art(f.k,56,false,false,false,f.wear)}<div><b>${esc(f.name)}</b><br><small>${hearts(f)}</small></div><button data-a="bondPick" data-v="${fid(f)}" class="${bondSel.includes(f.id)?'on':''}">${bondSel.includes(f.id)?'Take out':'Put in'}</button></div>`).join('')+'</div>';
+}
+// [chance in %, type, value]; fish never go above Unicorn (index 7)
+const CRATE=[[19.3,'coins',100],[10,'coins',1000],[18,'pot',0],[12,'pot',1],[5,'pot',2],[14,'fish',1],[9,'fish',2],[6,'fish',3],[3,'fish',4],[1.5,'fish',5],[1,'fish',6],[.5,'fish',7],[.7,'snail',0]];
+const prizeName=(t,v)=>t=='snail'?'Humpback snail':t=='coins'?v+' coins':t=='pot'?POTS[v][0]+' XP boost':KINDS[v].n+' pufferfish';
+function openCrate(){
+ if(S.coins<500||prize?.wait)return;S.coins-=500;
+ let r=Math.random()*100,[,t,v]=CRATE.find(c=>(r-=c[0])<0)||CRATE[0];
+ // the prize is saved straight away; the shake is just for show
+ if(t=='snail'&&S.snail){t='coins';v=1000}
+ if(t=='snail')S.snail=true;
+ if(t=='coins')S.coins+=v;
+ if(t=='fish')S.fish.push(newFish(v,KINDS[v].n));
+ if(t=='pot'){const p={m:POTS[v][1],left:600};if(S.boost)(S.stash||(S.stash=[])).push(p);else S.boost=p}
+ const me=prize={wait:true,t,v};setTimeout(()=>{if(prize===me){me.wait=false;render()}},1200);
+}
+const snail=w=>`<svg viewBox="0 0 100 70" width="${w}" height="${w*.7}"><path d="M8 64q8-10 30-9h34q4-2 6-16q2-12 10-10q10 4 4 20q-4 16-18 18H20q-14 1-12-3z" fill="#c9b37a" stroke="#4a3a1a" stroke-width="2"/><path d="M14 56q-6-24 16-30q4-22 24-18q20 6 16 30q6 20-14 20H30q-12 1-16-2z" fill="#a5642f" stroke="#3d2008" stroke-width="2.5"/><path d="M28 46q-2-14 12-15t12 11q-1 9-9 8t-5-9M36 24q6-12 17-8" fill="none" stroke="#f0c48a" stroke-width="3" stroke-linecap="round"/><path d="M82 31l-4-16M91 32l6-15" stroke="#4a3a1a" stroke-width="2.5"/><circle cx="78" cy="14" r="4" fill="#111"/><circle cx="97" cy="16" r="3" fill="#111"/></svg>`;
+function crateCard(){
+ const p=prize,pic=!p?'<div class="box">🎁</div>':p.wait?'<div class="box shaking">🎁</div>':p.t=='snail'?snail(150):p.t=='coins'?'<div class="box">🪙</div>':p.t=='pot'?flask(POTS[p.v][3]):art(p.v,150);
+ return `<div class="card" style="text-align:center"><h2>Mystery crate</h2>${pic}<p><b>${!p?'What could be inside?':p.wait?'Opening…':'You got: '+prizeName(p.t,p.v)+'!'}</b>${p&&!p.wait?`<br><small>${p.t=='snail'?'It now cleans your tank for you.':p.t=='fish'?'Waiting for you in My fish. Tap ✏️ there to name it.':p.t=='pot'?'It starts now, or after your current boost.':'Added to your coins.'}</small>`:''}</p><button class="go" data-a="crate" ${S.coins<500||p?.wait?'disabled':''}>Open a crate · 🪙 500</button><p><b>Chances</b></p><small>${CRATE.map(c=>prizeName(c[1],c[2])+' '+c[0]+'%').join(' · ')}</small></div>`;
+}
+const ME={girl:'👧',boy:'👦',other:'🧒'};
+let S=null,tab='home',pick='girl',msg='',bubble=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const clamp=v=>Math.max(0,Math.min(100,v));
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const newFish=(k,name)=>({k,name,food:100,clean:100,health:100,stress:0,pill:0});
+
+const COLS=[['Red','#e5383b'],['Blue','#2f7de1'],['Green','#2fa85a'],['Pink','#ff6fb5'],['Purple','#8b55d9'],['Black','#2b2f38']];
+const ST='stroke="#1b2430" stroke-width="2" stroke-linejoin="round"';
+const WEAR={
+ hat:{title:'Hats',box:'14 -12 90 62',cols:6,styles:{
+  'Cap':c=>`<path d="M36 40q2-24 23-24t23 24z" fill="${c}" ${ST}/><path d="M72 36q24-4 30 6q-14 4-30 0z" fill="${c}" ${ST}/>`,
+  'Top hat':c=>`<path d="M42 36V2h34v34z" fill="${c}" ${ST}/><path d="M42 26h34v7H42z" fill="#fff"/><path d="M30 34h58v8H30z" fill="${c}" ${ST}/>`,
+  'Party hat':c=>`<path d="M40 40L59-4l19 44z" fill="${c}" ${ST}/><path d="M49 19l24 8M45 29l18 8" stroke="#ffe14d" stroke-width="4"/><circle cx="59" cy="-4" r="6" fill="#fff" ${ST}/>`,
+  'Beanie':c=>`<path d="M34 40q0-30 25-30t25 30z" fill="${c}" ${ST}/><path d="M32 34h54v9H32z" fill="#fff" ${ST}/><circle cx="59" cy="9" r="7" fill="${c}" ${ST}/>`,
+  'Crown':c=>`<path d="M38 40V12l11 12 10-18 10 18 11-12v28z" fill="#ffd21f" ${ST}/><circle cx="59" cy="31" r="5" fill="${c}"/><circle cx="46" cy="33" r="3" fill="${c}"/><circle cx="72" cy="33" r="3" fill="${c}"/>`,
+  'Bow':c=>`<path d="M59 32L36 18v28zM59 32l23-14v28z" fill="${c}" ${ST}/><circle cx="59" cy="32" r="7" fill="${c}" ${ST}/>`,
+  'Cowboy hat':c=>`<path d="M42 36l4-24q13 8 26 0l4 24z" fill="${c}" ${ST}/><path d="M24 30q10 14 35 10t35-10q-4 18-35 18T24 30z" fill="${c}" ${ST}/>`,
+  'Wizard hat':c=>`<path d="M36 40Q52 20 58-8q14 4 18 12l-8 2 14 34z" fill="${c}" ${ST}/><path d="M28 38h62v7H28z" fill="${c}" ${ST}/><path d="M57 14l3 7 7 1-5 5 2 7-7-4-7 4 2-7-5-5 7-1z" fill="#ffe14d"/>`,
+  'Flower':c=>[0,1,2,3,4].map(i=>`<circle cx="${(78+Math.cos(i*1.257)*9).toFixed(1)}" cy="${(36+Math.sin(i*1.257)*9).toFixed(1)}" r="8" fill="${c}" ${ST}/>`).join('')+'<circle cx="78" cy="36" r="6" fill="#ffe14d"/>',
+  'Headphones':c=>`<path d="M24 68Q22 24 59 24t35 44" fill="none" stroke="${c}" stroke-width="7"/><rect x="14" y="58" width="16" height="27" rx="7" fill="${c}" ${ST}/><rect x="88" y="58" width="16" height="27" rx="7" fill="${c}" ${ST}/>`}},
+ glasses:{title:'Glasses',box:'22 52 74 36',cols:5,styles:{
+  'Round':c=>`<g fill="#ffffff30" stroke="${c}" stroke-width="4"><circle cx="42" cy="70" r="15"/><circle cx="77" cy="70" r="15"/><path d="M57 68h5"/></g>`,
+  'Square':c=>`<g fill="#ffffff30" stroke="${c}" stroke-width="4"><path d="M27 56h29v27H27zM63 56h29v27H63zM56 66h7"/></g>`,
+  'Shades':c=>`<path d="M25 60h69M27 60h30q0 22-15 22T27 60zM62 60h30q0 22-15 22T62 60z" fill="#111" stroke="${c}" stroke-width="4"/>`,
+  'Heart':c=>`<g fill="${c}" fill-opacity=".55" stroke="${c}" stroke-width="3"><path d="M42 85Q22 72 28 60q8-10 14 2q6-12 14-2q6 12-14 25zM77 85Q57 72 63 60q8-10 14 2q6-12 14-2q6 12-14 25z"/><path d="M56 63h7"/></g>`,
+  'Star':c=>`<g fill="${c}" fill-opacity=".55" stroke="${c}" stroke-width="3">${[42,77].map(x=>`<path d="M${x} 52l5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z"/>`).join('')}<path d="M57 70h5"/></g>`}},
+ neck:{title:'Neck',box:'28 88 62 36',cols:5,styles:{
+  'Bow tie':c=>`<path d="M59 108L40 98v20zM59 108l19-10v20z" fill="${c}" ${ST}/><circle cx="59" cy="108" r="5" fill="${c}" ${ST}/>`,
+  'Scarf':c=>`<path d="M30 96q29 18 58 0v10q-29 18-58 0z" fill="${c}" ${ST}/><path d="M72 108l8 15-12 2-4-15z" fill="${c}" ${ST}/>`,
+  'Necklace':c=>`<path d="M32 94q27 30 54 0" fill="none" stroke="#f0d060" stroke-width="4"/><path d="M59 103l8 9-8 10-8-10z" fill="${c}" ${ST}/>`,
+  'Tie':c=>`<path d="M53 98h12l-3 7 7 12-10 8-10-8 7-12z" fill="${c}" ${ST}/>`}}};
+const wearSvg=(slot,id)=>{if(!id)return'';const [st,c]=id.split('|');return WEAR[slot].styles[st]?.(COLS[c][1])||''};
+let wearTab='hat';
+function art(k,size,stressed,side,zz,wear,love){
+ const K=KINDS[k],has=c=>K.x.includes(c),g=stressed?5:0;
+ const x=24-g,y=40-g,w=70+g*2,h=64+g*2,d=18;
+ const R=(x,y,w,h,f,o=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" opacity="${o}"/>`;
+ const P=(p,f,e='')=>`<path d="${p}" fill="${f}" stroke="#23303d" stroke-width="2.5" stroke-linejoin="round" ${e}/>`;
+ let s='';
+ if(has('w'))s+=`<g class="flap">${P(`M${x+14} ${y+20}h-14v-12h-10v-22h12v10h12z`,'#fff')}</g>`;
+ if(has('z'))for(let i=0;i<4;i++)s+=`<g class="tail">${P(`M${x+8+i*18} ${y+h}h9v${14+i%2*7}h-9z`,K.c)}</g>`;
+ const cx=x+w/2,cy=y+h/2,r=w*.57;
+ const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+ const base=hex(K.c),belly=[250,240,214];
+ const rot=(a,b)=>{const la=a,lo=b;let X=Math.cos(la)*Math.sin(lo),Y=Math.sin(la),Z=Math.cos(la)*Math.cos(lo);return[X,Y,Z]};
+ const faces=[];const NA=9,NO=14;
+ const pt=(i,j)=>{const off=(i%2)*.5,p=rot(-1.571+3.1416*i/NA,6.2832*(j+off)/NO),X=p[0]*.92+p[2]*-.39,Z=p[0]*.39+p[2]*.92;return[X,p[1],Z]};
+ for(let i=0;i<NA;i++)for(let j=0;j<NO;j++){const A=pt(i,j),B=pt(i,j+1),C=pt(i+1,j),D=pt(i+1,j+1);faces.push(i%2?[A,D,C]:[A,B,C],i%2?[A,B,D]:[B,D,C])}
+ const spikes=[];
+ faces.forEach((f,n)=>{const m=[0,1,2].map(q=>(f[0][q]+f[1][q]+f[2][q])/3),L=Math.hypot(...m),N=m.map(v=>v/L);
+  if(N[2]<-.12)return;
+  const light=Math.max(0,N[0]*.35-N[1]*.65+N[2]*.67),sh=.45+light*.7+(n%3)*.035;
+  let c=N[1]>.28?belly:base;if(N[1]<=.28&&(has('s')||k==0)&&n*7%11==0)c=has('s')?[255,255,255]:[150,90,30];if(has('t')&&N[1]<=.28&&(n>>2)%4==0)c=base.map(v=>v*.6);
+  const col=`rgb(${c.map(v=>Math.min(255,v*(c===belly?.75+light*.35:sh))|0)})`;
+  s+=`<path d="M${f.map(v=>(cx+v[0]*r).toFixed(1)+' '+(cy+v[1]*r*.94).toFixed(1)).join('L')}Z" fill="${col}" stroke="${col}" stroke-width=".8" stroke-linejoin="round"/>`;
+  if(n%9==4&&!(N[2]>.7&&Math.abs(N[0])<.75))spikes.push([N,n])});
+ spikes.forEach(([N,n])=>{const len=stressed?17:8,px=cx+N[0]*r,py=cy+N[1]*r*.94,tx=px+N[0]*len,ty=py+N[1]*len-2,qx=-N[1]*3.2||3,qy=N[0]*3.2;
+  const col=has('r')?`hsl(${n*29%360} 90% 66%)`:'#f3dfae';
+  s+=`<path d="M${px+qx} ${py+qy}L${tx} ${ty}L${px} ${py}Z" fill="${col}"/><path d="M${px-qx} ${py-qy}L${tx} ${ty}L${px} ${py}Z" fill="${col}" style="filter:brightness(.7)"/>`});
+ // face
+ s+=side?'<g transform="translate(48 0) scale(.6 1)">':'<g>';
+ const ey=y+18, eye=ex=>`<g class="blink"><circle cx="${ex+10}" cy="${ey+12}" r="13" fill="#fff" stroke="#23303d" stroke-width="2"/><circle cx="${ex+12}" cy="${ey+13}" r="${stressed?5:8.5}" fill="#141c26"/><circle cx="${ex+15}" cy="${ey+9}" r="3.2" fill="#fff"/></g>`;
+ s+=love?[x+8,x+w-27].map(e=>`<path d="M${e} ${ey+16}q10 -14 20 0" stroke="#23303d" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')+`<ellipse cx="${x+12}" cy="${ey+29}" rx="9" ry="5" fill="#ff5c8a" opacity=".8"/><ellipse cx="${x+w-12}" cy="${ey+29}" rx="9" ry="5" fill="#ff5c8a" opacity=".8"/>`:zz?[x+8,x+w-27].map(e=>`<path d="M${e} ${ey+12}q10 10 20 0" stroke="#23303d" stroke-width="4" fill="none" stroke-linecap="round"/>`).join(''):eye(x+8)+eye(x+w-27);
+ if(has('e'))s+=`<circle cx="${cx}" cy="${y+8}" r="8" fill="#fff" stroke="#23303d" stroke-width="2"/><circle cx="${cx+1}" cy="${y+9}" r="4.5" fill="#141c26"/>`;
+ s+=`<ellipse cx="${cx}" cy="${y+49}" rx="${stressed?7:10}" ry="${stressed?9:6}" fill="#e8907c" stroke="#8a3d32" stroke-width="2"/><ellipse cx="${cx}" cy="${y+49}" rx="${stressed?4:6}" ry="${stressed?6:2}" fill="#4a1c1c"/>`;
+ s+='';
+ if(has('k'))s+=R(x+6,ey+2,w-12,5,'#111')+R(x+8,ey+4,24,17,'#111')+R(x+w-32,ey+4,24,17,'#111')+R(x+12,ey+7,6,4,'#fff',.7)+R(x+w-28,ey+7,6,4,'#fff',.7);
+ s+='</g>';
+ s+='<g transform="translate(0 8)">';
+ if(has('m'))s+=P(`M${x+22} ${y-8}v-14h9v-10h10v7h9v-10h10v27z`,'#ff3fa4');
+ if(has('c'))s+=P(`M${x+22} ${y-6}v-28h10v10h9v-14h12v14h9v-10h10v28z`,'#ffd700')+R(x+43,y-18,8,8,'#e3224f');
+ if(has('h'))s+=P(`M${x+4} ${y}h14v-12h-6v-14h-8z`,'#8a3418')+P(`M${x+w-4} ${y-6}h14v-28h-8v16h-6z`,'#8a3418');
+ if(has('u'))s+=P(`M${x+w-16} ${y-6}v-14h4v-12h4v-10h5v36z`,'#ffe66d');
+ s+='</g>';
+ if(has('b'))s=P('M26 60L-8 128L126 128L92 60Z','#c1121f')+s;
+ if(has('i'))s+=P(`M${x+16} ${y}l6 -30l8 16l13 -28l13 28l8 -16l6 30z`,'#e4fbff');
+ if(has('n'))s+=P(`M${x-2} ${y+2}h${w+4}v11h${-w-4}z`,'#d62839')+P(`M${x} ${y+6}l-24 -10l8 12l-12 10z`,'#d62839')+`<circle cx="${cx}" cy="${y+7}" r="4" fill="#ddd"/>`;
+ if(has('a'))s+=`<path d="M${x+18} ${y}L${x+6} ${y-26}M${x+w-18} ${y}L${x+w-6} ${y-26}" stroke="#556" stroke-width="4"/><circle cx="${x+6}" cy="${y-27}" r="7" fill="#ff3b3b"/><circle cx="${x+w-6}" cy="${y-27}" r="7" fill="#3bd1ff"/>`;
+ if(has('p'))s+=P(`M${x+2} ${y+4}q10 -38 33 -36t33 36q-33 -12 -66 0z`,'#1d2029')+`<circle cx="${cx}" cy="${y-14}" r="6" fill="#fff"/><path d="M${x+4} ${y+10}L${x+w-4} ${y+34}" stroke="#111" stroke-width="3"/><ellipse cx="${x+w-17}" cy="${y+30}" rx="13" ry="14" fill="#111"/>`;
+ if(has('v'))s+=P(`M${x+10} ${y+4}q25 -22 50 0v14q-4 8 -8 0v-6q-6 -4 -8 2v18q-5 8 -10 0v-18q-8 -4 -10 4q-4 8 -8 0z`,'#c6ff3d');
+ if(has('f'))s+=P(`M${x+10} ${y+h+12}v-12h10v6h10v-10h12v10h10v-6h10v12z`,'#ffa01f');
+ if(has('l'))s+=P('M124 10l-14 24h9l-8 22 24-32h-10l8-14z','#fff23d')+P('M0 0l-6 18h8l-6 16 18-22h-8l6-12z','#fff23d');
+ if(has('o'))s+=`<rect x="${x+22}" y="-8" width="44" height="9" fill="none" stroke="#ffe66d" stroke-width="5"/>`;
+ if(wear){const gl=wearSvg('glasses',wear.glasses);if(gl)s+=side?`<g transform="translate(48 0) scale(.6 1)">${gl}</g>`:gl;s+=wearSvg('neck',wear.neck)+wearSvg('hat',wear.hat)}
+ return `<svg viewBox="-16 -14 150 140" width="${size}" height="${size*.94}" style="overflow:visible;filter:drop-shadow(0 6px 3px #0005)">${s}</svg>`;
+}
+let next=0;const wait=()=>Date.now()+15000+(S?.fish[S.cur]?.k||0)*5000+Math.random()*20000;
+const allFull=f=>f.food>=100&&f.clean>=100&&f.health>=100&&f.stress<=0&&(f.joy??100)>=100;
+function care(a){
+ if(T_&&S.fish[S.cur][{feed:'food',clean:'clean',pill:'stress',med:'health'}[a]]===(a=='pill'?0:100))return;
+ if(a=='clean'&&S.snail&&S.fish[S.cur].clean>=100){msg='Your snail has it spotless!';return}
+ const f=S.fish[S.cur],[key,full,done]={feed:['food',100,'Yum!'],clean:['clean',100,'Sparkling!'],pill:['stress',0,'Ahh, calm.'],med:['health',100,'Feeling better!']}[a];
+ if(f[key]!==full){f[key]=full?Math.min(100,f[key]+2):Math.max(0,f[key]-2);f.extra={};
+  if(allFull(f)){next=wait();msg=done+' All bars full! '+earn(f)}else msg=f[key]===full?done:done+' Keep tapping!';return}
+ f.extra=f.extra||{};const n=f.extra[a]=(f.extra[a]||0)+1;
+ if(n<10){msg='⚠️ That bar is already full! '+(10-n)+' more and '+esc(f.name)+' dies.';return}
+ die(f,'had too much and floated off to fishy heaven.');
+}
+function die(f,why){
+ const back=f.baby?0:Math.floor(KINDS[f.k].cost/2);S.coins+=back;
+ msg='💀 '+esc(f.name)+' '+why+' +'+back+' coins back.';
+ addGhost(f,50);const cur=S.fish[S.cur];S.fish.splice(S.fish.indexOf(f),1);S.cur=Math.max(0,S.fish.indexOf(cur));next=wait();
+ if(!S.fish.length){S.fish=[newFish(0,'Bubbles')];msg+=' A free new puffer, Bubbles, has arrived.'}
+}
+let loveUntil=0,loveTimer;
+function love(f){
+ loveUntil=Date.now()+1600;clearTimeout(loveTimer);loveTimer=setTimeout(()=>{if(/lov/.test(msg))msg='';render()},1650);
+}
+function stroke(){
+ const f=S.fish[S.cur];love(f);
+ if((f.joy??100)>=100){msg=esc(f.name)+' loves you!';render();return}
+ f.joy=Math.min(100,f.joy+4);
+ if(allFull(f)){next=wait();msg='So happy! All bars full! '+earn(f)}else msg=esc(f.name)+(f.joy>=100?' loves you!':' is loving it… keep stroking!');
+ save();render();
+}
+let rub=null;
+const onFish=e=>!S?.asleep&&!P&&!B&&document.elementFromPoint(e.clientX,e.clientY)?.closest('.fish');
+document.addEventListener('pointerdown',e=>{if(e.target.closest('.tank')&&onFish(e)){rub={x:e.clientX,y:e.clientY,d:0};stroke()}});
+document.addEventListener('pointermove',e=>{if(!rub)return;rub.d+=Math.hypot(e.clientX-rub.x,e.clientY-rub.y);rub.x=e.clientX;rub.y=e.clientY;if(rub.d>30){rub.d=0;if(onFish(e))stroke()}});
+for(const t of ['pointerup','pointercancel'])document.addEventListener(t,()=>rub=null);
+let drag=null;
+const toSvg=(svg,e)=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+document.addEventListener('pointerdown',e=>{
+ const tank=e.target.closest('.tank.edit');if(!tank)return;
+ let best=null,area=Infinity;
+ for(const g of tank.querySelectorAll('[data-item]')){const r=g.getBoundingClientRect();
+  if(e.clientX>=r.left-8&&e.clientX<=r.right+8&&e.clientY>=r.top-8&&e.clientY<=r.bottom+8&&r.width*r.height<area){best=g;area=r.width*r.height}}
+ if(!best)return;e.preventDefault();
+ const svg=tank.querySelector('svg'),k=best.dataset.item,p=tankCfg().pos?.[k]||[0,0];
+ drag={g:best,svg,k,p,from:toSvg(svg,e),box:best.getBBox(),to:p};
+});
+document.addEventListener('pointermove',e=>{if(!drag)return;const q=toSvg(drag.svg,e),b=drag.box;
+ const fit=(v,lo,hi)=>Math.round(Math.max(Math.min(lo,hi),Math.min(Math.max(lo,hi),v)));
+ drag.to=[fit(drag.p[0]+q.x-drag.from.x,-b.x,400-b.x-b.width),fit(drag.p[1]+q.y-drag.from.y,-b.y,260-b.y-b.height)];
+ drag.g.setAttribute('transform',`translate(${drag.to[0]} ${drag.to[1]})`)});
+for(const t of ['pointerup','pointercancel'])document.addEventListener(t,()=>{if(!drag)return;const T=tankCfg();(T.pos||(T.pos={}))[drag.k]=drag.to;drag=null;save()});
+let ghosts=[];
+function addGhost(f,x){const g={f:{k:f.k,wear:f.wear,age:f.age},x,at:Date.now()};ghosts.push(g);setTimeout(()=>{ghosts=ghosts.filter(a=>a!==g);render()},4000)}
+const ghostHtml=()=>ghosts.map(g=>`<div class="ghost" style="left:${g.x}%;animation-delay:-${Date.now()-g.at}ms">${art(g.f.k,sizeOf(g.f,120),false,false,true,g.f.wear)}</div>`).join('');
+const hearts=f=>'❤️'.repeat(f.hearts??3)+'🤍'.repeat(3-(f.hearts??3));
+const BTN={feed:'🍤 Feed',clean:'🧽 Clean tank',pill:'💊 Pain killers',med:'🩹 Medicine'};
+let P=null;
+function startPanic(){tab='home';bubble=null;msg='';P={i:0,hit:0,miss:0,want:null,at:Date.now()+3000};render()}
+function answer(a){
+ if(a===P.want){P.hit++;S.coins++}else P.miss++;
+ P.want=null;P.i++;P.at=Date.now()+700;
+ if(P.miss>=6){die(S.fish[S.cur],'did not survive the panic attack.');P=null}
+ else if(P.i>=8){msg='😮‍💨 Panic over! You hit '+P.hit+' of 8. +'+P.hit+' coins';P=null;next=wait()}
+}
+setInterval(()=>{
+ if(!P)return;
+ if(document.hidden){P.want=null;P.at=Date.now()+2000;return}
+ if(Date.now()<P.at)return;
+ if(P.want)answer(null);
+ else{const k=Object.keys(BTN);P.want=k[Math.random()*4|0];P.at=Date.now()+2000}
+ save();render();
+},100);
+function trouble(f){
+ if(!allFull(f))return;
+ const all=[['food',25,true,'got really hungry! Feed '+esc(f.name)+'.'],['clean',30,true,'did a big poop! Clean the tank.'],['stress',80,true,'had a fright! Give pain killers.'],['health',30,true,'caught a fishy bug! Give medicine.'],['joy',30,true,'is feeling sad. Stroke '+esc(f.name)+'!']];
+ if(!all.length)return;const t=all[Math.random()*all.length|0];f[t[0]]=t[1];f.extra={};msg='⚠️ '+esc(f.name)+' '+t[3];
+}
+const BGS=[['Ocean','#9fe8f5','#1d7aa8','#083b5c'],['Sunset','#ffd59e','#e56b8f','#4b2a6b'],['Night','#27336b','#141a45','#05071c'],['Lagoon','#d5fbe4','#2fbf9f','#0b5c54'],['Candy','#ffe3f4','#d79bf0','#6c57b8'],['Lava','#ffb35c','#b8361f','#2b0a0a']];
+const FLOORS=[['Sand','#dfbb76','#f7e2ad','#a98352'],['Snow','#e8f4fa','#fff','#a9c3d3'],['Black','#3b3f4c','#5d6373','#1d2029'],['Pink','#f29ac0','#ffd0e4','#c4618f'],['Rainbow','#ffd45c','#5ce1e6','#ff6fae'],['Moss','#5c9a4b','#92c96b','#356030']];
+const FRAMES=[['White','#cfeef7'],['Gold','#f4c430'],['Black','#222b33'],['Pink','#ff7ab8'],['Wood','#9a6635'],['Lime','#9be564']];
+const ITEMS={weed:'Seaweed',rocks:'Rocks',coral:'Coral',castle:'Castle',star:'Starfish',bubbles:'Bubbles',chest:'Treasure',ship:'Shipwreck',volcano:'Volcano',crystals:'Crystals',anchor:'Anchor',shells:'Shells',crab:'Crab',octopus:'Octopus',shrooms:'Mushrooms',school:'Little fish'};
+const tankCfg=()=>S.tank||(S.tank={bg:0,floor:0,frame:0,items:['weed','rocks','coral','castle','star','bubbles']});
+function scenery(){
+ const T=tankCfg(),B_=BGS[T.bg],F=FLOORS[T.floor],has=i=>T.items.includes(i);
+ let m=0;const put=k=>{if(o.length>m){const p=T.pos?.[k]||[0,0];o=o.slice(0,m)+`<g data-item="${k}" transform="translate(${p[0]} ${p[1]})">`+o.slice(m)+'</g>'}};
+ let seed=7;const R=()=>(seed=seed*16807%2147483647)/2147483647;
+ const grad=(id,a,b,extra='x1="0" y1="0" x2="0" y2="1"')=>`<linearGradient id="${id}" ${extra}><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+ let o=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${B_[1]}"/><stop offset=".45" stop-color="${B_[2]}"/><stop offset="1" stop-color="${B_[3]}"/></linearGradient>
+ ${grad('beam','#ffffff66','#ffffff00')+grad('stone','#a7a399','#3f3d3a','x1="0" y1="0" x2="1" y2="1"')+grad('wood','#8a5b33','#3a2413')+grad('bed','#0000','#0007')}
+ <radialGradient id="lamp" cx=".5" cy="0" r=".9"><stop stop-color="#fffbe0" stop-opacity=".5"/><stop offset="1" stop-color="#fffbe0" stop-opacity="0"/></radialGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="2.5"/></filter>
+ <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence baseFrequency=".12" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 -.2"/><feComposite operator="in" in2="SourceGraphic"/></filter></defs>
+ <rect width="400" height="260" fill="url(#sky)"/><rect width="400" height="260" fill="url(#lamp)"/>`;
+ // blurred far-off plants give depth
+ o+='<g filter="url(#soft)" opacity=".35" fill="#06251f">';
+ for(let i=0;i<34;i++){const x=R()*400,h=25+R()*75;o+=`<path d="M${x} 225q${R()*24-12} ${-h/2} ${R()*30-15} ${-h}q${R()*14} ${h/2} 6 ${h}z"/>`}
+ o+='</g>';
+ for(let i=0;i<5;i++){const x=20+i*85;o+=`<path class="shimmer" style="animation-delay:-${i*1.3}s" d="M${x} 0h${14+i%3*9}L${x-30} 250h-${34+i%2*20}z" fill="url(#beam)"/>`}
+ const stone=(d)=>`<path d="${d}" fill="url(#stone)"/><path d="${d}" fill="#000" filter="url(#grain)" opacity=".7"/>`;
+ const shade=(x,w)=>`<ellipse cx="${x}" cy="237" rx="${w}" ry="6" fill="#0006" filter="url(#soft)"/>`;
+ // gravel bed
+ o+=`<path d="M0 222q100-14 200 2t200-6V260H0Z" fill="${F[3]}"/>`;
+ for(let i=0;i<520;i++){const x=R()*400,y=220+R()*42,r=1.2+R()*2.6+(y-220)/22,c=[F[1],F[1],F[2],F[3]][R()*4|0];o+=`<ellipse cx="${x|0}" cy="${y|0}" rx="${r.toFixed(1)}" ry="${(r*.68).toFixed(1)}" fill="${c}" stroke="#0004" stroke-width=".5"/>`}
+ o+='<rect y="222" width="400" height="38" fill="url(#bed)"/>';
+ m=o.length;
+ if(has('castle'))o+=shade(288,52)+stone('M245 236v-72h8v7h7v-7h9v7h7v-7h8v34h16v-52l18-28 18 28v90z')+'<path d="M290 236v-24q12-17 24 0v24zM312 165h9v16h-9zM258 182h8v13h-8z" fill="#141a1c"/>';
+ put('castle');
+ m=o.length;
+ if(has('volcano'))o+=shade(188,52)+stone('M135 238l22-30 8-28 14-22h22l12 27 8 25 22 28z')+'<path d="M180 158h20l-4 18-5-7-4 26-5-28z" fill="#ff7a22"/>';
+ put('volcano');
+ m=o.length;
+ if(has('ship'))o+=shade(125,60)+'<path d="M70 204q55 14 110-6l-20 38q-40 8-70 0z" fill="url(#wood)"/><path d="M76 214q50 11 98-4M84 224q40 8 80-2" stroke="#1f1308" fill="none"/><path d="M118 208l-6-70M150 205l18-44" stroke="#4a2e1a" stroke-width="5"/><path d="M113 146q34 6 36 34l-14-6-6 10-13-12z" fill="#d8cfb8" opacity=".85"/>';
+ put('ship');
+ const leaves=(x,n,h,hue)=>{let p='';for(let i=0;i<n;i++){const lx=x+R()*22-11,lh=h*(.45+R()*.55),b=R()*40-20,l=28+R()*20;
+  p+=`<path class="sway" style="animation-delay:-${(R()*3).toFixed(1)}s" d="M${lx} 236Q${lx+b-7} ${236-lh*.6} ${lx+b*.6} ${236-lh}Q${lx+b+7} ${236-lh*.55} ${lx+5} 236Z" fill="hsl(${hue+R()*30} 55% ${l}%)"/>`}return p};
+ m=o.length;
+ if(has('school'))o+=`<g class="wave" fill="#cfe3ea" opacity=".75">${[[60,70],[82,82],[104,66],[300,55],[322,64]].map(([x,y])=>`<path d="M${x} ${y}q9-7 17 0q-8 7-17 0l-6 4v-8z"/>`).join('')}</g>`;
+ put('school');
+ m=o.length;
+ if(has('weed'))o+=leaves(22,11,160,95)+leaves(56,8,90,75)+leaves(375,11,175,125)+leaves(345,7,80,85);
+ put('weed');
+ m=o.length;
+ if(has('rocks'))o+=shade(70,42)+shade(330,48)+stone('M38 242q0-24 18-30l20 3q22 9 22 27q-28 8-60 0z')+stone('M290 244q4-20 18-27l12-14 24 6q28 14 30 35q-42 9-84 0z')+stone('M20 248q8-18 26-14t20 14q-22 7-46 0z')+'<path d="M95 238q40-8 62-42q3 12-6 20q16-4 30-18q-8 30-48 36q-18 8-34 12z" fill="url(#wood)"/>';
+ put('rocks');
+ m=o.length;
+ if(has('coral'))o+='<g stroke="#e8606f" stroke-linecap="round" fill="none"><path d="M112 238q-2-18 0-32" stroke-width="7"/><path d="M112 224q-16-6-18-24M112 216q14-8 16-28M99 209l-10-5M123 204l12-7M112 208l-5-17" stroke-width="4"/></g>';
+ put('coral');
+ m=o.length;
+ if(has('crystals'))o+='<g stroke="#fff8"><path d="M322 240l4-28 7-9 6 37z" fill="#9b72e0"/><path d="M335 241l5-42 9-9 5 51z" fill="#c4a0ff"/><path d="M350 241l9-26 8-3-4 30z" fill="#7d55c4"/></g>';
+ put('crystals');
+ m=o.length;
+ if(has('chest'))o+=shade(215,28)+'<path d="M195 222h42v22h-42z" fill="url(#wood)"/><path d="M195 222q2-18 21-18t21 18z" fill="url(#wood)"/><path d="M195 222h42M204 207v37M228 207v37" stroke="#c9a227" stroke-width="3"/><rect x="212" y="219" width="8" height="10" fill="#e8c547"/>';
+ put('chest');
+ m=o.length;
+ if(has('anchor'))o+='<g stroke="#4c5358" stroke-width="5" fill="none" stroke-linecap="round" transform="rotate(14 250 225)"><circle cx="250" cy="196" r="6"/><path d="M250 202v42M239 211h22M230 229q4 16 20 16t20-16"/></g>';
+ put('anchor');
+ m=o.length;
+ if(has('shrooms'))o+='<path d="M165 244q-2-12 0-18M181 246q2-8 0-13" stroke="#efe3cc" stroke-width="6"/><path d="M153 229q12-22 25 0zM172 235q9-15 19 0z" fill="#c9485b"/><g fill="#fff"><circle cx="162" cy="221" r="2"/><circle cx="170" cy="224" r="1.5"/></g>';
+ put('shrooms');
+ m=o.length;
+ if(has('shells'))for(const [x,y] of [[80,251],[262,252]])o+=`<path d="M${x} ${y}q-14-16 2-18t12 18z" fill="#f3d9c4" stroke="#a97f66"/><path d="M${x+5} ${y}l-9-13M${x+6} ${y}l-2-17M${x+8} ${y}l4-12" stroke="#a97f66" fill="none"/>`;
+ put('shells');
+ m=o.length;
+ if(has('star'))o+='<path d="M205 250l6-11 4 7 10-1-7 7 3 9-10-5-10 5 3-10z" fill="#d9762e" stroke="#8a4314"/>';
+ put('star');
+ m=o.length;
+ if(has('crab'))o+='<g stroke="#8f2a18" stroke-width="2" fill="none"><path d="M135 250l-10 5M136 246l-12-1M155 250l10 5M154 246l12-1M137 243l-9-9M153 243l9-9"/></g><ellipse cx="145" cy="247" rx="12" ry="8" fill="#c8452c"/><circle cx="125" cy="232" r="4" fill="#c8452c"/><circle cx="165" cy="232" r="4" fill="#c8452c"/><path d="M141 240v-4M149 240v-4" stroke="#111" stroke-width="2.5"/>';
+ put('crab');
+ m=o.length;
+ if(has('octopus'))o+='<path d="M356 225q-4 18-20 20M362 228q0 16-8 22M370 228q2 16 12 20M375 224q6 16 22 14" stroke="#b9567a" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="365" cy="213" rx="15" ry="18" fill="#c9668a"/><circle cx="359" cy="217" r="3" fill="#fff"/><circle cx="371" cy="217" r="3" fill="#fff"/><circle cx="359" cy="217" r="1.5"/><circle cx="371" cy="217" r="1.5"/>';
+ put('octopus');
+ m=o.length;
+ if(has('bubbles'))for(let i=0;i<16;i++)o+=`<circle class="rise" style="animation-delay:-${(R()*7).toFixed(1)}s;animation-duration:${4+i%4}s" cx="${(i%2?355:48)+R()*14}" cy="225" r="${(1+R()*2.6).toFixed(1)}" fill="#ffffff22" stroke="#ffffffaa" stroke-width=".7"/>`;
+ put('bubbles');
+ // water surface seen from below
+ o+='<path class="wave" d="M-40 10q20-6 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0V0H-40Z" fill="#eaffff" opacity=".4"/><path class="wave" d="M-40 14q20 6 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/>';
+ return `<svg class="scene" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice">${o}</svg>`;
+}
+function mess(f){
+ const n=Math.ceil((100-f.clean)/10);let h='';
+ for(let i=0;i<n;i++)h+=`<div class="poo" style="left:${8+i*29%80}%;bottom:${3+i*11%20}px">💩</div>`;
+ for(let i=0;i<n*3;i++)h+=`<div class="gunk" style="left:${i*41%96}%;top:${i*23%82}%;width:${8+i%5*5}px;height:${8+i%5*5}px"></div>`;
+ return h;
+}
+const LAST=KINDS.length-1;
+let B=null;
+function startBoss(){
+ P=null;const el=document.createElement('div');el.id='boss';
+ el.innerHTML=`<div class="hp"><b>Boss puffer</b><div><i id="bh"></i></div></div><div id="bf">${art(LAST,150,true)}</div><div id="note">Tap the boss to shoot. Tap rocks to break them!</div><div id="gun">🔫 BB gun</div><div class="hp low"><b>You</b><div><i id="yh"></i></div></div>`;
+ document.body.appendChild(el);
+ B={el,you:100,boss:100,rocks:[],t:0,last:0,next:1500,shot:0,over:false};
+ el.addEventListener('pointerdown',shoot);bars();requestAnimationFrame(frame);
+}
+function bars(){for(const [i,v] of [['bh',B.boss],['yh',B.you]]){const e=B.el.querySelector('#'+i);e.style.width=v+'%';e.parentNode.previousElementSibling.dataset.v=v}}
+function pop(x,y,text,cls){const d=document.createElement('div');d.className=cls;d.textContent=text;d.style.left=x+'px';d.style.top=y+'px';B.el.appendChild(d);setTimeout(()=>d.remove(),600)}
+function shoot(e){
+ if(!B||B.over||e.target.closest('button'))return;
+ const now=Date.now();if(now-B.shot<250)return;B.shot=now;
+ const x=e.clientX,y=e.clientY;pop(x,y,'●','bb');
+ const i=B.rocks.findIndex(r=>Math.hypot(x-r.x,y-r.y)<36);
+ if(i>=0){B.rocks[i].el.remove();B.rocks.splice(i,1);pop(x,y,'💥','fx');return}
+ const r=B.el.querySelector('#bf').getBoundingClientRect();
+ if(Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)>r.width*.48){pop(x,y,'miss','fx');return}
+ const crit=Math.random()<.2,dmg=crit?13:5;B.boss=Math.max(0,B.boss-dmg);pop(x,y-20,(crit?'CRITICAL! ':'')+'-'+dmg,crit?'fx crit':'fx');bars();
+ if(B.boss<=0)end(true);
+}
+function end(won){
+ B.over=true;B.rocks.forEach(r=>r.el.remove());B.rocks=[];
+ if(won){S.crown=true;save()}
+ const d=document.createElement('div');d.className='card result';
+ d.innerHTML=won?'<div style="font-size:80px">👑</div><h2>You win!</h2><p>The champion crown is yours to keep.</p><button class="go" id="ok">Put it on display</button>':'<h2>The boss got you!</h2><button class="go" id="again">Try again</button> <button id="ok">Leave</button>';
+ B.el.appendChild(d);
+ const close=()=>{B.el.remove();B=null;next=wait()};
+ d.querySelector('#ok').onclick=()=>{close();tab='home';msg=won?'👑 Your crown is on display!':'';render()};
+ const ag=d.querySelector('#again');if(ag)ag.onclick=()=>{close();startBoss()};
+}
+function frame(ts){
+ if(!B||B.over)return;
+ const dt=Math.min(50,ts-(B.last||ts));B.last=ts;B.t+=dt;
+ const W=innerWidth,H=innerHeight,f=B.el.querySelector('#bf');
+ const bx=W/2+Math.sin(B.t/800)*(W/2-90),by=H*.27+Math.sin(B.t/500)*30;
+ f.style.transform=`translate(${bx-75}px,${by-70}px)`;
+ if(B.t>B.next){B.next=B.t+900+Math.random()*600;const el=document.createElement('div');el.className='rock';el.textContent='🪨';B.el.appendChild(el);
+  B.rocks.push({el,sx:bx,sy:by,tx:40+Math.random()*(W-80),ty:H-90,p:0,x:bx,y:by})}
+ for(let i=B.rocks.length-1;i>=0;i--){const r=B.rocks[i];r.p+=dt/2200;r.x=r.sx+(r.tx-r.sx)*r.p;r.y=r.sy+(r.ty-r.sy)*r.p;
+  r.el.style.transform=`translate(${r.x-28}px,${r.y-28}px) scale(${.5+r.p}) rotate(${r.p*500}deg)`;
+  if(r.p>=1){r.el.remove();B.rocks.splice(i,1);B.you=Math.max(0,B.you-10);pop(r.x-20,r.y,'-10','fx crit');bars();if(B.you<=0){end(false);return}}}
+ requestAnimationFrame(frame);
+}
+const F=()=>S.fish[S.cur];
+const careStep=(btn,key,low,full,text)=>({at:`[data-a=${btn}]`,text,go:()=>{tab='home';F()[key]=low},done:()=>F()[key]===full});
+const goTab=(t,text)=>({at:`[data-a=tab][data-v=${t}]`,text,done:()=>tab===t});
+const TUT=[
+ {text:()=>`This is ${esc(F().name)}! Follow my finger and I'll show you how to play.`,at:'.tank',go:()=>{tab='home'}},
+ careStep('feed','food',90,100,()=>'Food is low. Keep tapping Feed until the bar is full.'),
+ careStep('clean','clean',80,100,()=>`${esc(F().name)} did a poop! Keep tapping Clean tank.`),
+ careStep('pill','stress',10,0,()=>'Calm is low. Keep tapping Pain killers.'),
+ careStep('med','health',90,100,()=>'Health is low. Keep tapping Medicine.'),
+ {at:'.fish',text:()=>`${esc(F().name)} is sad. Rub your finger back and forth on your fish.`,go:()=>{F().joy=80},done:()=>F().joy>=100},
+ {at:'.bubble',text:()=>'A coin bubble! Tap it. One appears every 30 seconds.',go:()=>{bubble={x:20,y:25}},done:()=>!bubble},
+ goTab('shop',()=>'Now tap Shop.'),
+ {at:'[data-a=buy]',text:()=>'Buy eggs here with coins. Pricier fish earn more. Hatch eggs in My fish.'},
+ goTab('fish',()=>'Tap My fish.'),
+ {at:'.pen',text:()=>'The pencil changes a name. Visit puts a fish in the tank.'},
+ goTab('decor',()=>'Time to decorate. Tap Decor.'),
+ {at:'[data-a=item][data-v=volcano]',text:()=>'Tap Volcano to add or remove it. The colour buttons change water, floor and frame.',done:t=>t.clicked},
+ {at:'.tank.edit',text:()=>'Drag things in the tank to move them where you like.'},
+ goTab('wear',()=>'Let’s dress up. Tap Wear.'),
+ {at:'[data-a=wear]',text:()=>'Tap this cap to wear it. Glasses and neck items are here too.',done:t=>t.clicked},
+ goTab('home',()=>'Tap Tank to go back.'),
+ {at:'[data-a=sleep]',text:()=>'Press this when you go to bed, and again when you wake up.'},
+ {at:'.tank',text:()=>'Careful! 10 extra taps on a full bar kills your fish. Every 10 minutes there is a panic attack: tap the button shown, fast.'},
+ {at:'[data-a=help]',text:()=>'Hatch the last egg for a boss fight and a crown. Tap here to see this tour again. Have fun!'}];
+let T_=null;
+function tutorial(i){
+ if(i===0&&!T_){S.asleep=false;S.calm=0;T_={coins:S.coins,wear:JSON.stringify(F().wear||{}),items:JSON.stringify(tankCfg().items),ui:document.createElement('div')};
+  T_.ui.id='tut';T_.ui.innerHTML='<div id="ring"></div><div id="finger"></div><div id="say"><p></p><button id="tskip">Skip tutorial</button><button class="go" id="tn">Next</button></div>';
+  document.body.appendChild(T_.ui);T_.timer=setInterval(point,100);
+  T_.ui.querySelector('#tn').onclick=()=>tutorial(T_.i+1);T_.ui.querySelector('#tskip').onclick=()=>endTutorial()}
+ if(i>=TUT.length)return endTutorial();
+ T_.i=i;T_.clicked=false;T_.scrolled=false;const st=TUT[i];st.go?.();msg='';render();
+ T_.ui.querySelector('p').innerHTML=st.text();
+ const n=T_.ui.querySelector('#tn');n.hidden=!!st.done;n.textContent=i==TUT.length-1?'Start playing':'Next';
+ point();
+}
+function endTutorial(){
+ clearInterval(T_.timer);T_.ui.remove();
+ // practice doesn't count: coins, outfit and decorations go back
+ S.coins=T_.coins;F().wear=JSON.parse(T_.wear);tankCfg().items=JSON.parse(T_.items);
+ Object.assign(F(),{food:100,clean:100,health:100,stress:0,joy:100,extra:{}});
+ T_=null;bubble=null;S.tour=true;tab='home';msg='';next=wait();save();render();
+}
+function point(){
+ if(!T_)return;const st=TUT[T_.i];
+ if(st.done?.(T_)){tutorial(T_.i+1);return}
+ const el=document.querySelector(st.at),ring=T_.ui.querySelector('#ring'),fin=T_.ui.querySelector('#finger'),say=T_.ui.querySelector('#say');
+ if(!el){ring.hidden=fin.hidden=true;return}ring.hidden=fin.hidden=false;
+ if(!T_.scrolled){T_.scrolled=true;el.scrollIntoView({block:'center'})}
+ const r=el.getBoundingClientRect(),low=r.top+r.height/2>innerHeight/2;
+ Object.assign(ring.style,{left:r.left-5+'px',top:r.top-5+'px',width:r.width+10+'px',height:r.height+10+'px'});
+ const up=r.bottom+70<innerHeight&&!low;
+ fin.textContent=up?'👆':'👇';
+ Object.assign(fin.style,{left:r.left+r.width/2-24+'px',top:(up?r.bottom:Math.max(0,r.top-58))+'px'});
+ say.style.top=low?'8px':'auto';say.style.bottom=low?'auto':'8px';
+}
+// during the tour only the thing being pointed at can be tapped
+window.addEventListener('click',e=>{
+ if(!T_||e.target.closest('#tut'))return;
+ if(e.target.closest(TUT[T_.i].at))T_.clicked=true;else{e.stopPropagation();e.preventDefault()}
+},true);
+function render(){
+ const app=document.getElementById('app');
+ if(!S){
+  const typed=document.getElementById('nm')?.value||'';
+  app.innerHTML=`<div class="card" style="text-align:center"><h1>🐡 Puffer Pals</h1>${art(0,120)}
+  <h2>Who are you?</h2><div class="row">${Object.keys(ME).map(g=>`<div><button style="width:100%" class="${g==pick?'on':''}" data-a="gender" data-v="${g}">${ME[g]}<br>${g[0].toUpperCase()+g.slice(1)}</button></div>`).join('')}</div>
+  <h2>Name your pufferfish</h2><input id="nm" maxlength="14" placeholder="Bubbles">
+  <button class="go" style="width:100%" data-a="start">Start with 10 coins</button></div>`;
+  document.getElementById('nm').value=typed;return}
+ const f=S.fish[S.cur],name=esc(f.name),stressed=f.stress>=50||!!P;
+ let h=`<div class="top"><span>🐡 Puffer Pals</span><span>🪙 ${S.coins}</span></div>
+ <div class="row tabs">${['home','shop','fish','decor','wear'].map(t=>`<div><button style="width:100%" class="${t==tab?'on':''}" data-a="tab" data-v="${t}">${{home:'Tank',shop:'Shop',fish:'My fish',decor:'Decor',wear:'Wear'}[t]}</button></div>`).join('')}</div>
+ <button class="help" data-a="help">❓ How to play</button>`;
+ if(tab=='home'){
+  const mood=Date.now()<loveUntil?`${name} loves you!`:S.asleep?`Shh… ${name} is sleeping.`:(f.joy??100)<100?`${name} is feeling sad. Stroke ${name}!`:f.health<35?`${name} feels poorly. Give medicine!`:stressed?`${name} is stressed and all puffed up!`:f.food<35?`${name} is hungry.`:f.clean<40?`The tank is getting mucky.`:`${name} is happy!`;
+  h+=`<div class="tank" style="border-color:${FRAMES[tankCfg().frame][1]}"><div class="murk" style="opacity:${(100-f.clean)/130}"></div>${scenery()}${S.crown?'<div class="trophy"><span>👑</span><b>CHAMPION</b></div>':''}${(f.joy??100)<100&&!P&&!S.asleep?'<div class="pet">😢 Stroke '+name+' ✋</div>':''}${S.asleep?`<div class="night"></div><div class="nest">${art(f.k,sizeOf(f,130),false,false,true,f.wear)}<b>Z</b><b>Z</b><b>Z</b></div>`:(()=>{const need=!!P||!allFull(f),t=Date.now();return `<div class="swim${need?'':' go2'}" style="animation-delay:-${t%16000}ms"><div class="fish${(f.joy??100)<100?' sad':''}${stressed?' stressed':''}"><div class="turn" style="animation-delay:-${t%16000}ms">${art(f.k,sizeOf(f,140),stressed,!need,false,f.wear,Date.now()<loveUntil)}</div></div></div>`})()}${mess(f)}${S.snail?`<div class="snail" style="animation-delay:-${Date.now()%40000}ms">${snail(64)}</div>`:''}${ghostHtml()}
+  ${bubble?`<button class="bubble" style="left:${bubble.x}%;top:${bubble.y}%" data-a="pop" aria-label="Pop bubble for a coin">🪙</button>`:''}</div>
+  ${P?`<div class="card panic"><b>😱 ${name} is having a panic attack!</b><div class="big">${P.want?'TAP '+BTN[P.want]:'Get ready…'}</div>${P.want?'<div class="timer" style="animation-delay:-'+(2000-(P.at-Date.now()))+'ms"><i></i></div>':''}<small>Button ${Math.min(P.i+1,8)} of 8 · hits ${P.hit} · misses ${P.miss} (6 is deadly)</small></div>`:''}<div class="card"${P?' hidden':''}>${S.boost?`<div style="font-size:13px;margin-bottom:4px">🧪 +${S.boost.m}x boost · ${Math.ceil(S.boost.left/60)} min left</div>`:''}${young(f)?`<div style="font-size:13px">🐣 Baby · level ${f.age} of ${GROWN}. Finish needs to grow.</div>`:''}<b>${msg||mood}</b>${[['❤️ Health',f.health,'#e5484d'],['🍤 Food',f.food,'#f5a524'],['✨ Clean',f.clean,'#30a46c'],['😌 Calm',100-f.stress,'#8e4ec6'],['😊 Happy',f.joy??100,'#e93d82']].map(b=>`<div class="bar"><span>${b[0]}</span><div><i style="width:${b[1]}%;background:${b[2]}"></i></div></div>`).join('')}</div>
+  <div class="grid">${Object.keys(BTN).map(a=>`<button data-a="${a}" ${S.asleep?'disabled':''} class="${(P?P.want===a:{feed:f.food<100,clean:f.clean<100,pill:f.stress>0,med:f.health<100}[a])?'need':''}">${BTN[a]}</button>`).join('')}</div>
+  <button class="nap" data-a="sleep"${P?' disabled':''}>${S.asleep?'☀️ Wake up':'🌙 Sleep time'}</button>
+  <p style="color:#fff;font-size:14px">One bar drops every ${15+f.k*5} to ${35+f.k*5} seconds for ${name}. Tap lots to fill it and earn ${PAY[f.k]*(f.baby?2:1)} coins with ${name}. A coin bubble pops up every 30 seconds. Every 10 minutes: panic attack! Careful: 10 extra taps on a full bar is deadly!</p>`;
+ }else if(tab=='shop'){
+  const pick_=`<div class="grid" style="margin-bottom:10px"><button class="${shopTab=='eggs'?'on':''}" data-a="stab" data-v="eggs">🥚 Eggs</button><button class="${shopTab=='xp'?'on':''}" data-a="stab" data-v="xp">🧪 XP boosts</button><button class="${shopTab=='crate'?'on':''}" style="grid-column:1/-1" data-a="stab" data-v="crate">🎁 Mystery crate</button></div>`;
+  h+=pick_+(shopTab=='crate'?crateCard():shopTab=='xp'?`<div class="card"><h2>XP boost shop</h2><p>A boost makes your pufferfish earn more coins for every need, for 10 minutes of play.</p>${S.boost?`<p><b>Active: +${S.boost.m}x boost, ${Math.ceil(S.boost.left/60)} min left</b></p>`:''}${POTS.map((p,i)=>`<div class="row">${flask(p[3])}<div><b>${p[0]} boost</b><br><small>+${p[1]}x: your fish earns ${1+p[1]}× coins</small></div><button class="go" data-a="potion" data-v="${i}" ${S.coins<p[2]||S.boost?'disabled':''}>🪙 ${p[2].toLocaleString()}</button></div>`).join('')}</div>`:`<div class="card"><h2>Egg shop</h2>`+KINDS.slice(1).map((K,j)=>{const i=j+1;return `<div class="row">${art(i,64)}<div><b>${K.n} egg</b><br><small><b>Earns ${PAY[i]} per need</b><br>${K.d} · hatches in ${K.t<60?K.t+'s':K.t/60+' min'}</small></div><button class="go" data-a="buy" data-v="${i}" ${S.coins<K.cost||S.egg?'disabled':''}>🪙 ${K.cost}</button></div>`}).join('')+`${S.egg?'<p>One egg at a time. Check My fish.</p>':''}</div>`);
+ }else if(tab=='decor'){
+  const T=tankCfg(),row=(title,key,list,col)=>`<b>${title}</b><div class="pick">${list.map((x,i)=>`<button class="sw ${T[key]==i?'on':''}" style="background:${x[col]}" data-a="set" data-v="${key}:${i}"><span style="background:#fffd;border-radius:6px;padding:0 5px">${x[0]}</span></button>`).join('')}</div>`;
+  h+=`<div class="tank edit" style="border-color:${FRAMES[T.frame][1]}">${scenery()}</div><div class="card"><b>👆 Drag things in the tank to move them.</b> <button data-a="unmove">Put them back</button><h2>Decorate your tank</h2>${row('Water','bg',BGS,2)+row('Floor','floor',FLOORS,1)+row('Frame','frame',FRAMES,1)}<b>Decorations (tap to add or remove)</b><div class="pick">${Object.entries(ITEMS).map(([k,n])=>`<button class="${T.items.includes(k)?'on':''}" data-a="item" data-v="${k}">${n}</button>`).join('')}</div></div>`;
+ }else if(tab=='wear'){
+  const W=WEAR[wearTab],on=(f.wear||{})[wearTab];
+  h+=`<div class="card" style="text-align:center"><h2>Pet accessories</h2>${art(f.k,160,false,false,false,f.wear)}<br><b>${name}</b><div class="pick">${Object.entries(WEAR).map(([k,v])=>`<button class="${k==wearTab?'on':''}" data-a="slot" data-v="${k}">${v.title}</button>`).join('')}<button data-a="strip">Take all off</button></div><div class="wears">${Object.entries(W.styles).map(([n,draw])=>COLS.slice(0,W.cols).map((c,i)=>{const id=n+'|'+i;return `<button class="${on==id?'on':''}" data-a="wear" data-v="${id}"><svg viewBox="${W.box}" width="100%" height="44">${draw(c[1])}</svg>${c[0]} ${n.toLowerCase()}</button>`}).join('')).join('')}</div></div>`;
+ }else if(hatchView){
+  h+=hatchCard();
+ }else if(bondView){
+  h+=bondCard();
+ }else{
+  if(S.egg)h+=`<button class="go" style="width:100%;margin-bottom:10px" data-a="hatchOpen">🥚 Egg tank</button>`;
+  if(S.crown)h+=`<div class="card" style="text-align:center"><div style="font-size:70px">👑</div><b>Boss Champion crown</b><p>On display in your tank for every visitor to see.</p><button data-a="boss">Fight again</button></div>`;
+  else if(S.fish.some(x=>x.k==LAST))h+=`<div class="card"><button class="go" style="width:100%" data-a="boss">⚔️ Fight the boss</button></div>`;
+  h+=`<button class="go" style="width:100%;margin-bottom:10px" data-a="bondOpen">💞 Bonding tank</button><div class="card"><h2>My fish</h2>`+S.fish.map((x,i)=>`<div class="row">${art(x.k,60,false,false,false,x.wear)}<div>${edit==i?`<input id="rn" maxlength="14" value="${esc(x.name)}"><button class="go" data-a="saveName">Save name</button>`:`<b>${esc(x.name)}</b><button class="pen" data-a="rename" data-v="${i}" aria-label="Change name">✏️</button><br><small>${hearts(x)} ${young(x)?'🐣 Level '+x.age+'/'+GROWN+' ':'Adult '}${x.baby?'👶 Born ':''}${KINDS[x.k].n} · earns ${PAY[x.k]*(x.baby?2:1)} per need</small>`}</div><button data-a="choose" data-v="${i}" class="${i==S.cur?'on':''}">${i==S.cur?'In tank':'Visit'}</button></div>`).join('')+`</div><button data-a="reset">Start over</button>`;
+ }
+ const old=document.getElementById('nm')?.value,oldR=document.getElementById('rn')?.value;
+ app.innerHTML=h;
+ if(oldR!=null&&document.getElementById('rn'))document.getElementById('rn').value=oldR;
+ if(old&&document.getElementById('nm'))document.getElementById('nm').value=old;
+}
+let sure=0,edit=-1;
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b||b.disabled||hatching)return;
+ const a=b.dataset.a,v=b.dataset.v,nm=document.getElementById('nm')?.value.trim();
+ if(P){if(BTN[a]&&P.want){answer(a);save();render()}return}
+ if(a=='gender')pick=v;
+ else if(a=='start')S={me:pick,coins:10,cur:0,fish:[newFish(0,nm||'Bubbles')],egg:null};
+ else{const f=S.fish[S.cur];msg='';
+  if(a=='sleep'){S.asleep=!S.asleep;bubble=null;next=wait();if(!S.asleep)msg='Good morning, '+esc(f.name)+'!'}
+  if(a=='tab'){tab=v;edit=-1;bondView=false;hatchView=false}
+  if(a=='bondOpen'){bondView=true;bondSel=bondSel.filter(id=>S.fish.some(f=>f.id===id))}
+  if(a=='bondClose'){bondView=false;babyNews=''}
+  if(a=='tryBaby')tryBaby();
+  if(a=='bondPick'){babyNews='';const i=bondSel.indexOf(v);if(i>=0)bondSel.splice(i,1);else{bondSel.push(v);if(bondSel.length>2)bondSel.shift()}}
+  if(a=='rename')edit=+v;
+  if(a=='saveName'){const t=document.getElementById('rn').value.trim();if(t&&S.fish[edit])S.fish[edit].name=t;edit=-1}
+  if(a=='set'){const [k,i]=v.split(':');tankCfg()[k]=+i}
+  if(a=='slot')wearTab=v;
+  if(a=='stab'){shopTab=v;prize=null}
+  if(a=='crate')openCrate();
+  if(a=='potion'&&!S.boost&&S.coins>=POTS[v][2]){S.coins-=POTS[v][2];S.boost={m:POTS[v][1],left:600}}
+  if(a=='wear'){f.wear=f.wear||{};f.wear[wearTab]=f.wear[wearTab]==v?null:v}
+  if(a=='strip')f.wear={};
+  if(a=='unmove')tankCfg().pos={};
+  if(a=='item'){const it=tankCfg().items,i=it.indexOf(v);i<0?it.push(v):it.splice(i,1)}
+  if(['feed','clean','pill','med'].includes(a))care(a);
+  if(a=='pop'){S.coins+=1;bubble=null;msg='Pop! +1 coin'}
+  if(a=='buy'&&!S.egg&&S.coins>=KINDS[v].cost){S.coins-=KINDS[v].cost;S.egg={k:+v,ready:Date.now()+KINDS[v].t*1000};tab='fish';hatchView=true;bondView=false}
+  if(a=='hatch')hatchNow(nm);
+  if(a=='hatchOpen')hatchView=true;
+  if(a=='hatchClose')hatchView=false;
+  if(a=='boss')startBoss();
+  if(a=='choose'){S.cur=+v;tab='home';next=wait()}
+  if(a=='reset'){if(Date.now()<sure){S=null;tab='home';try{localStorage.removeItem(KEY)}catch(e){}}else{sure=Date.now()+4000;b.textContent='Tap again to erase everything';return}}
+ }
+ save();render();
+ if(a=='start'||a=='help')tutorial(0);
+});
+let ticks=0;
+setInterval(()=>{
+ if(!S)return;ticks++;
+ const f=S.fish[S.cur];
+ if(P||B||T_||S.asleep)return;
+ if(tab=='fish'&&bondView&&pair().length==2&&friendship()<100){(S.bonds||(S.bonds={}))[bondKey()]=friendship()+2;save();
+  const bar=document.getElementById('bb');if(bar)bar.style.width=friendship()+'%';if(friendship()>=100)render()}
+ if(S.boost&&--S.boost.left<=0){S.boost=S.stash?.shift()||null;msg=S.boost?'Your next boost has started.':'Your boost has run out.';render()}
+ S.calm=(S.calm||0)+1;if(S.calm>=600){S.calm=0;save();startPanic();return}
+ if(ticks%5==0)save();
+ if(S.snail&&f.clean<100&&ticks%3==0){f.clean=Math.min(100,f.clean+9);if(allFull(f)){next=wait();msg='🐌 Your humpback snail cleaned the tank! '+earn(f)}else if(f.clean>=100)msg='🐌 Your snail cleaned the tank.';save();if(tab=='home')render()}
+ if(!next)next=wait();
+ if(Date.now()>=next){trouble(f);next=wait();save();if(tab=='home')render()}
+ if(ticks%30==0)bubble={x:8+Math.random()*70,y:8+Math.random()*55};
+ if(tab=='home'&&ticks%30==0)render();
+ tickEgg();
+},1000);
+function boot(d){if(d&&d.S){S=d.S;tab=d.tab}render();if(S&&!S.tour)tutorial(0)}
+window.claude?.hot?.snapshot(()=>({S,tab}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+</script></body></html>
